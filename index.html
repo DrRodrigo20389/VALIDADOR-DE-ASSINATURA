@@ -79,7 +79,7 @@
     <h2>1. Autenticidade Criptográfica (Assinatura ECDSA P-256)</h2>
     <div id="qrResultBox" class="status-box status-neutral">
       <div class="status-title">Aguardando leitura de QR Code...</div>
-      <p style="margin:0; font-size:0.88rem;">Aponte a câmera do celular para o QR Code impresso no rodapé do laudo ou cole o link de validação abaixo para testar offline.</p>
+      <p style="margin:0; font-size:0.88rem;">Aponte a câmera do celular para o QR Code impresso no rodapé do laudo ou cole o link de validação abaixo para testar.</p>
     </div>
 
     <div class="manual-input">
@@ -106,7 +106,7 @@
   <div class="card">
     <h2>3. Conferência Visual Obrigatória no Papel</h2>
     <ul style="margin:0; padding-left:18px; font-size:0.86rem; color:var(--muted);">
-      <li>Confira se o <strong>Código Verificador (ID)</strong> exibido acima é idêntico ao impresso no topo de <strong>todas as páginas</strong> e no rodapé do papel.</li>
+      <li>Confira se o <strong>Código Verificador (ID)</strong> exibido acima é idêntico ao impresso no rodapé de <strong>todas as páginas</strong> do laudo.</li>
       <li>Confira se as <strong>Iniciais e o Ano de Nascimento</strong> correspondem ao paciente identificado no cabeçalho do laudo.</li>
       <li>Assinaturas manuscritas ou digitalizadas sem validação criptográfica positiva nesta página não possuem autenticidade garantida.</li>
     </ul>
@@ -124,7 +124,7 @@
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
   // =========================================================================
-  // SUBSTITUA O OBJETO ABAIXO PELA SUA CHAVE PÚBLICA GERADA NO ASSINADOR.HTML
+  // SUBSTITUA TODO O OBJETO ABAIXO PELA CHAVE PÚBLICA COPIADA DO ASSINADOR
   // =========================================================================
   const PUBLIC_KEY_JWK = {
     "crv": "P-256",
@@ -135,7 +135,7 @@
     "y": "COLE_AQUI_O_VALOR_Y_DA_SUA_CHAVE_PUBLICA"
   };
 
-  let currentExpectedHash = null;
+  let currentExpectedHashHex = null;
 
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('pubKeyDisplay').textContent = JSON.stringify(PUBLIC_KEY_JWK);
@@ -166,25 +166,43 @@
     return bytes.buffer;
   }
 
-  async function validateHashString(queryString) {
+  function arrayBufferToHex(buf) {
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function validateHashString(hashStr) {
     const box = document.getElementById('qrResultBox');
     const pdfCard = document.getElementById('pdfCheckCard');
 
     if (PUBLIC_KEY_JWK.x.startsWith('COLE_AQUI')) {
       box.className = 'status-box status-invalid';
-      box.innerHTML = `<div class="status-title">Configuração Pendente</div><p style="margin:0;">Cole sua Chave Pública gerada no <code>assinador.html</code> dentro da constante <code>PUBLIC_KEY_JWK</code> deste arquivo.</p>`;
+      box.innerHTML = `<div class="status-title">Configuração Pendente</div><p style="margin:0;">Cole sua Chave Pública copiada do Assinador na constante <code>PUBLIC_KEY_JWK</code> deste arquivo.</p>`;
       return;
     }
 
     try {
-      const params = new URLSearchParams(queryString);
-      const maskedIdentity = params.get('i');
-      const examDate = params.get('d');
-      const totalPages = params.get('p');
-      const docHash = params.get('h');
-      const sigB64Url = params.get('s');
+      let maskedIdentity, examDate, totalPages, docHashHex, sigB64Url;
 
-      if (!maskedIdentity || !examDate || !totalPages || !docHash || !sigB64Url) {
+      if (hashStr.includes('~')) {
+        const parts = hashStr.split('~');
+        if (parts.length < 5) throw new Error('Código QR incompleto.');
+        const rawId = decodeURIComponent(parts[0]);
+        maskedIdentity = rawId.replace(/\(/, ' (');
+        examDate = parts[1];
+        totalPages = parts[2];
+        const hashBuf = base64UrlToArrayBuffer(parts[3]);
+        docHashHex = arrayBufferToHex(hashBuf);
+        sigB64Url = parts[4];
+      } else {
+        const params = new URLSearchParams(hashStr);
+        maskedIdentity = params.get('i');
+        examDate = params.get('d');
+        totalPages = params.get('p');
+        docHashHex = params.get('h');
+        sigB64Url = params.get('s');
+      }
+
+      if (!maskedIdentity || !examDate || !totalPages || !docHashHex || !sigB64Url) {
         throw new Error('Parâmetros incompletos no QR Code.');
       }
 
@@ -196,18 +214,26 @@
         ['verify']
       );
 
-      const payloadSigned = `${maskedIdentity}|${examDate}|${totalPages}|${docHash}`;
       const sigBuffer = base64UrlToArrayBuffer(sigB64Url);
+      const spacedInitials = maskedIdentity.replace(/\.(?=[A-ZÀ-Ú])/g, '. ');
+      const candidates = [
+        `${maskedIdentity}|${examDate}|${totalPages}|${docHashHex}`,
+        `${spacedInitials}|${examDate}|${totalPages}|${docHashHex}`
+      ];
 
-      const isValid = await crypto.subtle.verify(
-        { name: 'ECDSA', hash: { name: 'SHA-256' } },
-        publicKey,
-        sigBuffer,
-        new TextEncoder().encode(payloadSigned)
-      );
+      let isValid = false;
+      for (const candidate of candidates) {
+        isValid = await crypto.subtle.verify(
+          { name: 'ECDSA', hash: { name: 'SHA-256' } },
+          publicKey,
+          sigBuffer,
+          new TextEncoder().encode(candidate)
+        );
+        if (isValid) break;
+      }
 
       if (!isValid) {
-        currentExpectedHash = null;
+        currentExpectedHashHex = null;
         pdfCard.style.display = 'none';
         box.className = 'status-box status-invalid';
         box.innerHTML = `
@@ -217,9 +243,8 @@
         return;
       }
 
-      // Assinatura Válida!
-      currentExpectedHash = docHash;
-      const shortId = `${docHash.slice(0, 4)}-${docHash.slice(4, 8)}`.toUpperCase();
+      currentExpectedHashHex = docHashHex;
+      const shortId = `${docHashHex.slice(0, 4)}-${docHashHex.slice(4, 8)}`.toUpperCase();
       const formattedDate = examDate.split('-').reverse().join('/');
 
       box.className = 'status-box status-valid';
@@ -228,12 +253,12 @@
         <p style="margin:0; font-size:0.88rem;">Assinado criptograficamente por <strong>Dr. Rodrigo Ferreira do Nascimento (CRM-BA 20389)</strong>.</p>
         <div class="meta-grid">
           <div class="meta-item">
-            <span class="meta-label">Código Verificador (ID no Topo/Rodapé)</span>
+            <span class="meta-label">Código Verificador (ID)</span>
             <span class="meta-value" style="color:#0369a1; font-family:monospace;">${shortId}</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Titular (Mascarado • LGPD)</span>
-            <span class="meta-value">${escapeHtml(maskedIdentity)}</span>
+            <span class="meta-value">${escapeHtml(spacedInitials)}</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Data de Emissão</span>
@@ -247,7 +272,7 @@
       `;
       pdfCard.style.display = 'block';
     } catch (err) {
-      currentExpectedHash = null;
+      currentExpectedHashHex = null;
       pdfCard.style.display = 'none';
       box.className = 'status-box status-invalid';
       box.innerHTML = `
@@ -259,7 +284,7 @@
 
   async function verifyPdfFile(event) {
     const file = event.target.files[0];
-    if (!file || !currentExpectedHash) return;
+    if (!file || !currentExpectedHashHex) return;
     const resDiv = document.getElementById('pdfAuditResult');
     resDiv.innerHTML = '<small>Calculando integridade SHA-256 do documento...</small>';
 
@@ -271,7 +296,6 @@
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const content = await page.getTextContent();
-        // Remove a linha de cabeçalho adicionada pelo próprio carimbo na hora de recalcular o texto clínico original
         const pageText = content.items
           .map(item => item.str)
           .join(' ')
@@ -281,9 +305,9 @@
 
       const normalized = fullText.replace(/\s+/g, ' ').trim();
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
-      const calculatedHash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      const calculatedHash = arrayBufferToHex(buf);
 
-      if (calculatedHash === currentExpectedHash) {
+      if (calculatedHash === currentExpectedHashHex) {
         resDiv.innerHTML = `
           <div class="status-box status-valid">
             <div class="status-title">INTEGRIDADE 100% CONFIRMADA</div>
