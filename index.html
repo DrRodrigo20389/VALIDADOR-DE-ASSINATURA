@@ -76,13 +76,10 @@
 <body>
 
 <header>
-  <!-- Logotipo Vetorial Clínico + Feixe de Ultrassom -->
   <div class="brand-logo" aria-hidden="true">
     <svg width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <!-- Cruz Médica Institucional -->
       <rect x="21" y="6" width="6" height="16" rx="1.5" fill="#38bdf8"/>
       <rect x="16" y="11" width="16" height="6" rx="1.5" fill="#38bdf8"/>
-      <!-- Ondas Acústicas de Ultrassonografia -->
       <path d="M13 28C16 32.5 32 32.5 35 28" stroke="#e2e8f0" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M9 34C14 40.5 34 40.5 39 34" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M17 23.5C19.5 26 28.5 26 31 23.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
@@ -95,23 +92,21 @@
 
 <div class="container">
 
-  <!-- 1. RESULTADO DA ASSINATURA CRIPTOGRÁFICA -->
   <div class="card">
     <h2>Autenticidade Criptográfica do Documento</h2>
     <div id="qrResultBox" class="status-box status-neutral">
       <div class="status-title">Aguardando Leitura via Câmera (QR Code)</div>
       <p style="margin:0; font-size:0.9rem;">
-        Para verificar a autenticidade de um <strong>Laudo Médico, Atestado, Relatório Clínico ou Documento Profissional</strong> emitido pelo Dr. Rodrigo Ferreira do Nascimento, aponte a câmera do seu dispositivo diretamente para o QR Code impresso no documento.
+        Para verificar a autenticidade de um <strong>Laudo Médico, Atestado, Receituário, Solicitação de Exames, Relatório Clínico ou Documento Profissional</strong> emitido pelo Dr. Rodrigo Ferreira do Nascimento, aponte a câmera do seu dispositivo diretamente para o QR Code impresso no documento.
       </p>
     </div>
   </div>
 
-  <!-- 2. DIRETRIZES DE CONFERÊNCIA FÍSICA & CHAVE PÚBLICA -->
   <div class="card">
     <h2>Diretrizes de Conferência Documental</h2>
     <ul style="margin:0; padding-left:18px; font-size:0.87rem; color:var(--muted);">
       <li style="margin-bottom:6px;">Confirme se a <strong>Natureza do Documento</strong> e o <strong>Código Verificador (ID)</strong> exibidos acima correspondem exatamente ao impresso no rodapé de todas as páginas do papel.</li>
-      <li style="margin-bottom:6px;">Confirme se as <strong>Iniciais e a data de emissão </strong> correspondem ao titular identificado no documento físico.</li>
+      <li style="margin-bottom:6px;">Confirme se as <strong>Iniciais e o Ano de Nascimento</strong> correspondem ao titular identificado no documento físico.</li>
       <li>Em conformidade com o sigilo médico e a LGPD, este portal valida a assinatura criptográfica sem armazenar ou trafegar dados clínicos sensíveis.</li>
     </ul>
     <p style="font-size:0.76rem; color:var(--muted); margin:14px 0 4px;"><strong>Chave Pública Oficial (ECDSA P-256):</strong></p>
@@ -122,18 +117,21 @@
 
 <footer>
   Portal Oficial de Autenticidade Documental • Dr. Rodrigo Ferreira do Nascimento (CRM-BA 20389)<br>
-  Verificação Criptográfica AESLocal (Air-Gapped • Ausência de Dados Transmitidos em Rede)
+  Verificação Criptográfica Local (Air-Gapped • Zero Dados Transmitidos em Rede)
 </footer>
 
 <script>
-  // CHAVE PÚBLICA OFICIAL DO DR. RODRIGO FERREIRA DO NASCIMENTO (CRM-BA 20389)
   const PUBLIC_KEY_JWK = {"crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"Z2beIA9J_3jYEV5KBqPNsYa40CmX5k6g4ESxJIn-OXQ","y":"0B5UjUpy630ZEKfQcB0MSoTZbGe_W8V-ftGtpethPw0"};
 
   const DOC_CODE_LABELS = {
     "L": "Laudo de Ultrassonografia",
+    "E": "Laudo Médico / Exame",
     "A": "Atestado Médico",
+    "M": "Receituário Médico",
+    "S": "Solicitação de Exames",
     "R": "Relatório Médico",
-    "S": "Solicitação / Receituário",
+    "C": "Encaminhamento Médico",
+    "P": "Declaração Médica",
     "D": "Documento Profissional"
   };
 
@@ -171,7 +169,6 @@
       let maskedIdentity, examDate, totalPages, docCode, docHashHex, sigB64Url;
 
       if (parts.length >= 6) {
-        // Novo protocolo multidocumento (6 campos)
         const rawId = decodeURIComponent(parts[0]);
         maskedIdentity = rawId.replace(/\(/, ' (');
         examDate = parts[1];
@@ -180,7 +177,6 @@
         docHashHex = arrayBufferToHex(base64UrlToArrayBuffer(parts[4]));
         sigB64Url = parts[5];
       } else if (parts.length === 5) {
-        // Retrocompatibilidade com os primeiros laudos emitidos (5 campos)
         const rawId = decodeURIComponent(parts[0]);
         maskedIdentity = rawId.replace(/\(/, ' (');
         examDate = parts[1];
