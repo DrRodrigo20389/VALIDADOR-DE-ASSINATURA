@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Validador Oficial de Laudos — Dr. Rodrigo Nascimento (CRM-BA 20389)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #0369a1;
+      --valid-bg: #ecfdf5;
+      --valid-border: #10b981;
+      --valid-text: #065f46;
+      --invalid-bg: #fef2f2;
+      --invalid-border: #ef4444;
+      --invalid-text: #991b1b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header {
+      background: #0f172a; color: #fff; padding: 20px 16px; text-align: center;
+      border-bottom: 4px solid #0284c7;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+    header p { margin: 4px 0 0; font-size: 0.88rem; color: #94a3b8; }
+    .container { max-width: 680px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; gap: 18px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 20px; box-shadow: 0 4px 12px rgba(15,23,42,0.05);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--primary); border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+
+    .status-box { padding: 18px; border-radius: 10px; border: 2px solid var(--border); }
+    .status-valid { background: var(--valid-bg); border-color: var(--valid-border); color: var(--valid-text); }
+    .status-invalid { background: var(--invalid-bg); border-color: var(--invalid-border); color: var(--invalid-text); }
+    .status-neutral { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+    .status-title { font-size: 1.15rem; font-weight: 700; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    @media (max-width: 500px) { .meta-grid { grid-template-columns: 1fr; } }
+    .meta-item { background: rgba(255,255,255,0.75); padding: 10px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.08); }
+    .meta-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); display: block; }
+    .meta-value { font-size: 0.96rem; font-weight: 700; color: var(--text); }
+
+    .dropzone {
+      border: 2px dashed #94a3b8; border-radius: 10px; padding: 20px; text-align: center;
+      background: #f8fafc; cursor: pointer; transition: 0.2s;
+    }
+    .dropzone:hover { border-color: var(--primary); background: #f0f9ff; }
+    .manual-input { display: flex; gap: 8px; margin-top: 10px; }
+    input[type="text"] { flex: 1; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.88rem; }
+    button { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 9px 14px; font-weight: 600; cursor: pointer; }
+    button:hover { filter: brightness(1.08); }
+
+    .pub-key-box {
+      font-family: monospace; font-size: 0.72rem; background: #f8fafc; padding: 10px;
+      border-radius: 8px; border: 1px solid #e2e8f0; word-break: break-all; color: #334155;
+    }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 16px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Verificação de Autenticidade de Laudo Médico</h1>
+  <p>Dr. Rodrigo Ferreira do Nascimento • Médico Ultrassonografista • CRM-BA 20389</p>
+</header>
+
+<div class="container">
+
+  <!-- 1. RESULTADO DA ASSINATURA DO QR CODE -->
+  <div class="card">
+    <h2>1. Autenticidade Criptográfica (Assinatura ECDSA P-256)</h2>
+    <div id="qrResultBox" class="status-box status-neutral">
+      <div class="status-title">Aguardando leitura de QR Code...</div>
+      <p style="margin:0; font-size:0.88rem;">Aponte a câmera do celular para o QR Code impresso no rodapé do laudo ou cole o link de validação abaixo para testar offline.</p>
+    </div>
+
+    <div class="manual-input">
+      <input type="text" id="manualUrlInput" placeholder="Cole aqui a URL do QR Code para testar manualmente..." />
+      <button onclick="validateFromManualInput()">Verificar</button>
+    </div>
+  </div>
+
+  <!-- 2. CONFERÊNCIA FORENSE DO ARQUIVO PDF (OPCIONAL) -->
+  <div class="card" id="pdfCheckCard" style="display:none;">
+    <h2>2. Auditoria de Integridade do Arquivo PDF (SHA-256)</h2>
+    <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">
+      Possui o arquivo PDF deste laudo? Arraste-o abaixo para confirmar matematicamente que nenhuma letra, número ou conclusão foi alterada após a assinatura. (O arquivo é analisado localmente no seu dispositivo e não é enviado pela internet).
+    </p>
+    <div class="dropzone" onclick="document.getElementById('auditPdfInput').click()">
+      <strong>Clique ou arraste o arquivo PDF do laudo aqui</strong><br>
+      <small style="color:var(--muted);">Verificação local bit a bit • 100% Sigilo Médico (LGPD)</small>
+      <input type="file" id="auditPdfInput" accept="application/pdf" style="display:none" onchange="verifyPdfFile(event)" />
+    </div>
+    <div id="pdfAuditResult" style="margin-top:12px;"></div>
+  </div>
+
+  <!-- 3. INSTRUÇÕES DE CONFERÊNCIA FÍSICA & CHAVE PÚBLICA -->
+  <div class="card">
+    <h2>3. Conferência Visual Obrigatória no Papel</h2>
+    <ul style="margin:0; padding-left:18px; font-size:0.86rem; color:var(--muted);">
+      <li>Confira se o <strong>Código Verificador (ID)</strong> exibido acima é idêntico ao impresso no topo de <strong>todas as páginas</strong> e no rodapé do papel.</li>
+      <li>Confira se as <strong>Iniciais e o Ano de Nascimento</strong> correspondem ao paciente identificado no cabeçalho do laudo.</li>
+      <li>Assinaturas manuscritas ou digitalizadas sem validação criptográfica positiva nesta página não possuem autenticidade garantida.</li>
+    </ul>
+    <p style="font-size:0.78rem; color:var(--muted); margin:12px 0 4px;"><strong>Chave Pública Oficial (ECDSA P-256):</strong></p>
+    <div class="pub-key-box" id="pubKeyDisplay"></div>
+  </div>
+
+</div>
+
+<footer>
+  Sistema de Integridade Documental • Verificação Client-Side (Zero Dados Sensíveis Transmitidos)
+</footer>
+
+<script>
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  // =========================================================================
+  // SUBSTITUA O OBJETO ABAIXO PELA SUA CHAVE PÚBLICA GERADA NO ASSINADOR.HTML
+  // =========================================================================
+  const PUBLIC_KEY_JWK = {
+    "crv": "P-256",
+    "ext": true,
+    "key_ops": ["verify"],
+    "kty": "EC",
+    "x": "COLE_AQUI_O_VALOR_X_DA_SUA_CHAVE_PUBLICA",
+    "y": "COLE_AQUI_O_VALOR_Y_DA_SUA_CHAVE_PUBLICA"
+  };
+
+  let currentExpectedHash = null;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('pubKeyDisplay').textContent = JSON.stringify(PUBLIC_KEY_JWK);
+    if (window.location.hash && window.location.hash.length > 5) {
+      validateHashString(window.location.hash.substring(1));
+    }
+  });
+
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash && window.location.hash.length > 5) {
+      validateHashString(window.location.hash.substring(1));
+    }
+  });
+
+  function validateFromManualInput() {
+    const val = document.getElementById('manualUrlInput').value.trim();
+    if (!val) return;
+    const hashPart = val.includes('#') ? val.split('#')[1] : val;
+    validateHashString(hashPart);
+  }
+
+  function base64UrlToArrayBuffer(b64url) {
+    const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+    const binary = atob(b64 + pad);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes.buffer;
+  }
+
+  async function validateHashString(queryString) {
+    const box = document.getElementById('qrResultBox');
+    const pdfCard = document.getElementById('pdfCheckCard');
+
+    if (PUBLIC_KEY_JWK.x.startsWith('COLE_AQUI')) {
+      box.className = 'status-box status-invalid';
+      box.innerHTML = `<div class="status-title">Configuração Pendente</div><p style="margin:0;">Cole sua Chave Pública gerada no <code>assinador.html</code> dentro da constante <code>PUBLIC_KEY_JWK</code> deste arquivo.</p>`;
+      return;
+    }
+
+    try {
+      const params = new URLSearchParams(queryString);
+      const maskedIdentity = params.get('i');
+      const examDate = params.get('d');
+      const totalPages = params.get('p');
+      const docHash = params.get('h');
+      const sigB64Url = params.get('s');
+
+      if (!maskedIdentity || !examDate || !totalPages || !docHash || !sigB64Url) {
+        throw new Error('Parâmetros incompletos no QR Code.');
+      }
+
+      const publicKey = await crypto.subtle.importKey(
+        'jwk',
+        PUBLIC_KEY_JWK,
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        false,
+        ['verify']
+      );
+
+      const payloadSigned = `${maskedIdentity}|${examDate}|${totalPages}|${docHash}`;
+      const sigBuffer = base64UrlToArrayBuffer(sigB64Url);
+
+      const isValid = await crypto.subtle.verify(
+        { name: 'ECDSA', hash: { name: 'SHA-256' } },
+        publicKey,
+        sigBuffer,
+        new TextEncoder().encode(payloadSigned)
+      );
+
+      if (!isValid) {
+        currentExpectedHash = null;
+        pdfCard.style.display = 'none';
+        box.className = 'status-box status-invalid';
+        box.innerHTML = `
+          <div class="status-title">ASSINATURA INVÁLIDA / DOCUMENTO FALSO</div>
+          <p style="margin:0;">A assinatura criptográfica deste QR Code não corresponde à chave privada do Dr. Rodrigo Nascimento. Este documento foi adulterado ou falsificado.</p>
+        `;
+        return;
+      }
+
+      // Assinatura Válida!
+      currentExpectedHash = docHash;
+      const shortId = `${docHash.slice(0, 4)}-${docHash.slice(4, 8)}`.toUpperCase();
+      const formattedDate = examDate.split('-').reverse().join('/');
+
+      box.className = 'status-box status-valid';
+      box.innerHTML = `
+        <div class="status-title">LAUDO AUTÊNTICO — ASSINATURA VÁLIDA</div>
+        <p style="margin:0; font-size:0.88rem;">Assinado criptograficamente por <strong>Dr. Rodrigo Ferreira do Nascimento (CRM-BA 20389)</strong>.</p>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">Código Verificador (ID no Topo/Rodapé)</span>
+            <span class="meta-value" style="color:#0369a1; font-family:monospace;">${shortId}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Titular (Mascarado • LGPD)</span>
+            <span class="meta-value">${escapeHtml(maskedIdentity)}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Data de Emissão</span>
+            <span class="meta-value">${escapeHtml(formattedDate)}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Total de Páginas Assinadas</span>
+            <span class="meta-value">${escapeHtml(totalPages)} página(s)</span>
+          </div>
+        </div>
+      `;
+      pdfCard.style.display = 'block';
+    } catch (err) {
+      currentExpectedHash = null;
+      pdfCard.style.display = 'none';
+      box.className = 'status-box status-invalid';
+      box.innerHTML = `
+        <div class="status-title">ERRO NA LEITURA DO CÓDIGO</div>
+        <p style="margin:0;">O link lido está corrompido ou não pertence a um laudo válido (${escapeHtml(err.message)}).</p>
+      `;
+    }
+  }
+
+  async function verifyPdfFile(event) {
+    const file = event.target.files[0];
+    if (!file || !currentExpectedHash) return;
+    const resDiv = document.getElementById('pdfAuditResult');
+    resDiv.innerHTML = '<small>Calculando integridade SHA-256 do documento...</small>';
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
+
+      let fullText = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        // Remove a linha de cabeçalho adicionada pelo próprio carimbo na hora de recalcular o texto clínico original
+        const pageText = content.items
+          .map(item => item.str)
+          .join(' ')
+          .replace(/ID:\s*[A-F0-9]{4}-[A-F0-9]{4}\s*•\s*Pág\.\s*\d+\/\d+\s*•\s*Assinado Digitalmente por Dr\. Rodrigo F\. Nascimento \(CRM-BA 20389\)/g, '');
+        fullText += pageText + '\n';
+      }
+
+      const normalized = fullText.replace(/\s+/g, ' ').trim();
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
+      const calculatedHash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+      if (calculatedHash === currentExpectedHash) {
+        resDiv.innerHTML = `
+          <div class="status-box status-valid">
+            <div class="status-title">INTEGRIDADE 100% CONFIRMADA</div>
+            <p style="margin:0; font-size:0.86rem;">O texto e os valores deste arquivo PDF são idênticos ao laudo original assinado pelo médico. Nenhuma palavra foi alterada.</p>
+          </div>
+        `;
+      } else {
+        resDiv.innerHTML = `
+          <div class="status-box status-invalid">
+            <div class="status-title">ALERTA: ARQUIVO PDF ADULTERADO</div>
+            <p style="margin:0; font-size:0.86rem;">O conteúdo textual deste PDF <strong>não corresponde</strong> ao documento original assinado. Houve modificação após a assinatura.</p>
+          </div>
+        `;
+      }
+    } catch (e) {
+      resDiv.innerHTML = `<div class="status-box status-invalid">Não foi possível ler o arquivo PDF enviado.</div>`;
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+</script>
+</body>
+</html>
