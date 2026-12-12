@@ -93,7 +93,7 @@
 <div class="container">
 
   <div class="card">
-    <h2>Autenticidade do Documento</h2>
+    <h2>Autenticidade Criptográfica do Documento</h2>
     <div id="qrResultBox" class="status-box status-neutral">
       <div class="status-title">Aguardando Leitura via Câmera (QR Code)</div>
       <p style="margin:0; font-size:0.9rem;">
@@ -105,9 +105,9 @@
   <div class="card">
     <h2>Diretrizes de Conferência Documental</h2>
     <ul style="margin:0; padding-left:18px; font-size:0.87rem; color:var(--muted);">
-      <li style="margin-bottom:6px;">Confirme se a <strong>Natureza do Documento</strong> e o <strong>Código Verificador (ID)</strong> exibidos acima correspondem exatamente ao impresso no rodapé de todas as páginas do papel.</li>
-      <li style="margin-bottom:6px;">Confirme se as <strong>Iniciais e Data de Emissão</strong> correspondem ao titular identificado no documento físico.</li>
-      <li>Em conformidade com o sigilo médico e a LGPD, este portal valida a assinatura criptográfica sem armazenar ou trafegar dados clínicos sensíveis.</li>
+      <li style="margin-bottom:6px;">Confirme se a <strong>Natureza do Documento</strong> (incluindo o prazo em dias/horas no caso de atestados) e o <strong>Código Verificador (ID)</strong> exibidos acima correspondem exatamente ao impresso no papel.</li>
+      <li style="margin-bottom:6px;">Confirme se as <strong>Iniciais e o Ano de Nascimento</strong> correspondem ao titular identificado no documento físico.</li>
+      <li>Em conformidade com o sigilo médico e a LGPD, este portal valida a assinatura criptográfica sem armazenar ou trafegar dados clínicos sensíveis ou CID.</li>
     </ul>
     <p style="font-size:0.76rem; color:var(--muted); margin:14px 0 4px;"><strong>Chave Pública Oficial (ECDSA P-256):</strong></p>
     <div class="pub-key-box" id="pubKeyDisplay"></div>
@@ -117,7 +117,7 @@
 
 <footer>
   Portal Oficial de Autenticidade Documental • Dr. Rodrigo Ferreira do Nascimento (CRM-BA 20389)<br>
-  Verificação Criptográfica AESLocal (Air-Gapped • Ausência de Dados Transmitidos em Rede)
+  Verificação Criptográfica Local (Air-Gapped • Zero Dados Transmitidos em Rede)
 </footer>
 
 <script>
@@ -166,9 +166,19 @@
 
     try {
       const parts = hashStr.split('~');
-      let maskedIdentity, examDate, totalPages, docCode, docHashHex, sigB64Url;
+      let maskedIdentity, examDate, totalPages, docCode, docHashHex, sigB64Url, attDetail = '';
 
-      if (parts.length >= 6) {
+      if (parts.length >= 7) {
+        // Protocolo com trava de prazo/escopo de atestado (7 campos)
+        const rawId = decodeURIComponent(parts[0]);
+        maskedIdentity = rawId.replace(/\(/, ' (');
+        examDate = parts[1];
+        totalPages = parts[2];
+        docCode = parts[3];
+        docHashHex = arrayBufferToHex(base64UrlToArrayBuffer(parts[4]));
+        sigB64Url = parts[5];
+        attDetail = decodeURIComponent(parts[6] || '');
+      } else if (parts.length === 6) {
         const rawId = decodeURIComponent(parts[0]);
         maskedIdentity = rawId.replace(/\(/, ' (');
         examDate = parts[1];
@@ -199,15 +209,23 @@
       const sigBuffer = base64UrlToArrayBuffer(sigB64Url);
       const spacedInitials = maskedIdentity.replace(/\.(?=[A-ZÀ-Ú])/g, '. ');
 
-      const candidates = parts.length >= 6
-        ? [
-            `${maskedIdentity}|${examDate}|${totalPages}|${docCode}|${docHashHex}`,
-            `${spacedInitials}|${examDate}|${totalPages}|${docCode}|${docHashHex}`
-          ]
-        : [
-            `${maskedIdentity}|${examDate}|${totalPages}|${docHashHex}`,
-            `${spacedInitials}|${examDate}|${totalPages}|${docHashHex}`
-          ];
+      let candidates = [];
+      if (parts.length >= 7) {
+        candidates = [
+          `${maskedIdentity}|${examDate}|${totalPages}|${docCode}|${attDetail}|${docHashHex}`,
+          `${spacedInitials}|${examDate}|${totalPages}|${docCode}|${attDetail}|${docHashHex}`
+        ];
+      } else if (parts.length === 6) {
+        candidates = [
+          `${maskedIdentity}|${examDate}|${totalPages}|${docCode}|${docHashHex}`,
+          `${spacedInitials}|${examDate}|${totalPages}|${docCode}|${docHashHex}`
+        ];
+      } else {
+        candidates = [
+          `${maskedIdentity}|${examDate}|${totalPages}|${docHashHex}`,
+          `${spacedInitials}|${examDate}|${totalPages}|${docHashHex}`
+        ];
+      }
 
       let isValid = false;
       for (const candidate of candidates) {
@@ -231,7 +249,8 @@
 
       const shortId = `${docHashHex.slice(0, 4)}-${docHashHex.slice(4, 8)}`.toUpperCase();
       const formattedDate = examDate.split('-').reverse().join('/');
-      const docLabel = DOC_CODE_LABELS[docCode] || "Documento Médico";
+      const baseDocLabel = DOC_CODE_LABELS[docCode] || "Documento Médico";
+      const fullDocLabel = attDetail ? `${baseDocLabel} — ${attDetail}` : baseDocLabel;
 
       box.className = 'status-box status-valid';
       box.innerHTML = `
@@ -240,18 +259,18 @@
         <div class="meta-grid">
           <div class="meta-item">
             <span class="meta-label">Natureza do Documento</span>
-            <span class="meta-value" style="color:#0369a1;">${escapeHtml(docLabel)}</span>
+            <span class="meta-value" style="color:#0369a1;">${escapeHtml(fullDocLabel)}</span>
           </div>
           <div class="meta-item">
             <span class="meta-label">Código Verificador (ID)</span>
             <span class="meta-value" style="font-family:monospace;">${shortId}</span>
           </div>
           <div class="meta-item">
-            <span class="meta-label">Titular (INICIAIS DO NOME • LGPD)</span>
+            <span class="meta-label">Titular (Mascarado • LGPD)</span>
             <span class="meta-value">${escapeHtml(spacedInitials)}</span>
           </div>
           <div class="meta-item">
-            <span class="meta-label">Data de Emissão • Número de Páginas</span>
+            <span class="meta-label">Data de Emissão • Páginas</span>
             <span class="meta-value">${escapeHtml(formattedDate)} (${escapeHtml(totalPages)} pág.)</span>
           </div>
         </div>
