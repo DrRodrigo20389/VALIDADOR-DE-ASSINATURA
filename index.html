@@ -123,12 +123,8 @@
 <script>
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-  // =========================================================================
-  // SUBSTITUA TODO O OBJETO ABAIXO PELA CHAVE PÚBLICA COPIADA DO ASSINADOR
-  // =========================================================================
-  const PUBLIC_KEY_JWK = {
-    {"crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"Z2beIA9J_3jYEV5KBqPNsYa40CmX5k6g4ESxJIn-OXQ","y":"0B5UjUpy630ZEKfQcB0MSoTZbGe_W8V-ftGtpethPw0"}
-  };
+  // CHAVE PÚBLICA OFICIAL DO DR. RODRIGO FERREIRA DO NASCIMENTO (CRM-BA 20389)
+  const PUBLIC_KEY_JWK = {"crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"Z2beIA9J_3jYEV5KBqPNsYa40CmX5k6g4ESxJIn-OXQ","y":"0B5UjUpy630ZEKfQcB0MSoTZbGe_W8V-ftGtpethPw0"};
 
   let currentExpectedHashHex = null;
 
@@ -168,12 +164,6 @@
   async function validateHashString(hashStr) {
     const box = document.getElementById('qrResultBox');
     const pdfCard = document.getElementById('pdfCheckCard');
-
-    if (PUBLIC_KEY_JWK.x.startsWith('COLE_AQUI')) {
-      box.className = 'status-box status-invalid';
-      box.innerHTML = `<div class="status-title">Configuração Pendente</div><p style="margin:0;">Cole sua Chave Pública copiada do Assinador na constante <code>PUBLIC_KEY_JWK</code> deste arquivo.</p>`;
-      return;
-    }
 
     try {
       let maskedIdentity, examDate, totalPages, docHashHex, sigB64Url;
