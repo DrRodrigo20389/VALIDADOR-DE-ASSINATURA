@@ -3,1018 +3,274 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Estação Oficial de Assinatura Médica — Dr. Rodrigo Nascimento</title>
-  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <title>Validação Oficial de Assinatura Médica — Dr. Rodrigo F. Nascimento</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --panel: #162032;
-      --panel-alt: #1e293b;
-      --border: #2d3b52;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #0284c7;
-      --primary-hover: #0369a1;
-      --success: #10b981;
-      --danger: #ef4444;
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --navy: #0b192c;
+      --navy-accent: #1e3a5f;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --valid-bg: #f0fdf4;
+      --valid-border: #15803d;
+      --valid-text: #14532d;
+      --invalid-bg: #fef2f2;
+      --invalid-border: #b91c1c;
+      --invalid-text: #7f1d1d;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    html, body {
-      margin: 0; height: 100vh; overflow: hidden;
-      background: var(--bg); color: var(--text); display: flex; flex-direction: column;
-    }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.55; }
 
     header {
-      height: 48px; flex-shrink: 0; background: #070b14; border-bottom: 1px solid var(--border);
-      padding: 0 18px; display: flex; justify-content: space-between; align-items: center;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-accent) 100%);
+      color: #fff; padding: 26px 18px 24px; text-align: center;
+      border-bottom: 4px solid #0284c7;
+      box-shadow: 0 4px 16px rgba(11, 25, 44, 0.18);
     }
-    header h1 { margin: 0; font-size: 0.96rem; font-weight: 600; display: flex; align-items: center; gap: 10px; }
-    .badge { background: rgba(2,132,199,0.18); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); padding: 2px 8px; border-radius: 5px; font-size: 0.72rem; font-weight: 600; }
-    .status-bar { display: flex; gap: 10px; align-items: center; font-size: 0.78rem; }
-    .pill { padding: 3px 9px; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
-    .dot.ok { background: var(--success); }
+    .brand-logo {
+      width: 68px; height: 68px; margin: 0 auto 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px; display: flex; align-items: center; justify-content: center;
+    }
+    header h1 { margin: 0; font-size: 1.32rem; font-weight: 700; letter-spacing: 0.01em; }
+    header .subtitle { margin: 4px 0 0; font-size: 0.92rem; color: #e2e8f0; font-weight: 500; }
+    header .crm-pill {
+      display: inline-block; margin-top: 8px; padding: 3px 12px; border-radius: 999px;
+      background: rgba(2, 132, 199, 0.25); border: 1px solid rgba(56, 189, 248, 0.5);
+      font-size: 0.78rem; color: #bae6fd; font-weight: 600; letter-spacing: 0.03em;
+    }
 
-    main {
-      flex: 1; height: calc(100vh - 48px);
-      display: grid; grid-template-columns: 340px 1fr 340px; gap: 12px; padding: 12px;
-    }
-    @media (max-width: 1180px) {
-      html, body { height: auto; overflow: auto; }
-      main { grid-template-columns: 1fr; height: auto; }
-    }
+    .container { max-width: 660px; margin: 24px auto; padding: 0 16px; display: flex; flex-direction: column; gap: 18px; }
 
-    .col { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; }
     .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 11px 12px;
-      display: flex; flex-direction: column;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 22px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
     }
     .card h2 {
-      margin: 0 0 7px 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em;
-      color: #38bdf8; display: flex; justify-content: space-between; align-items: center;
+      margin: 0 0 14px; font-size: 0.96rem; text-transform: uppercase; letter-spacing: 0.04em;
+      color: var(--navy-accent); border-bottom: 1px solid #e2e8f0; padding-bottom: 8px;
     }
 
-    label { display: block; font-size: 0.73rem; color: var(--muted); margin-bottom: 2px; margin-top: 5px; }
-    input[type="text"], input[type="date"], input[type="password"], input[type="number"], input[type="file"], select {
-      width: 100%; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--border);
-      background: #0b1120; color: var(--text); font-size: 0.81rem;
-    }
-    input[type="file"] { padding: 4px 6px; font-size: 0.75rem; }
-    input:focus, select:focus { outline: none; border-color: var(--primary); }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .status-box { padding: 20px; border-radius: 10px; border: 2px solid var(--border); }
+    .status-valid { background: var(--valid-bg); border-color: var(--valid-border); color: var(--valid-text); }
+    .status-invalid { background: var(--invalid-bg); border-color: var(--invalid-border); color: var(--invalid-text); }
+    .status-neutral { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+    .status-title { font-size: 1.15rem; font-weight: 700; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
 
-    button {
-      cursor: pointer; border: none; border-radius: 6px; padding: 7px 10px;
-      font-size: 0.79rem; font-weight: 600; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-    }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-success {
-      background: var(--success); color: #042f2e; font-size: 0.88rem; padding: 11px; width: 100%;
-      box-shadow: 0 4px 14px rgba(16,185,129,0.22); flex-shrink: 0; margin-top: 8px;
-    }
-    .btn-success:hover { filter: brightness(1.08); }
-    .btn-secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
-    .btn-secondary:hover { border-color: var(--primary); }
-    .btn-sm { padding: 4px 8px; font-size: 0.71rem; }
+    .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    @media (max-width: 520px) { .meta-grid { grid-template-columns: 1fr; } }
+    .meta-item { background: #ffffff; padding: 11px 12px; border-radius: 8px; border: 1px solid rgba(15, 23, 42, 0.1); }
+    .meta-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); display: block; margin-bottom: 2px; }
+    .meta-value { font-size: 0.95rem; font-weight: 700; color: var(--text); }
 
-    .dropzone {
-      border: 2px dashed var(--border); border-radius: 7px; padding: 10px; text-align: center;
-      background: rgba(11,17,32,0.55); cursor: pointer; transition: 0.2s;
+    .pub-key-box {
+      font-family: 'Consolas', monospace; font-size: 0.72rem; background: #f8fafc; padding: 10px 12px;
+      border-radius: 8px; border: 1px solid #e2e8f0; word-break: break-all; color: #334155;
     }
-    .dropzone:hover, .dropzone.drag { border-color: var(--primary); background: rgba(2,132,199,0.1); }
-    .dropzone p { margin: 0; font-size: 0.81rem; }
-    .dropzone small { color: var(--muted); font-size: 0.7rem; }
-
-    .preview-area {
-      background: #070b14; border: 1px solid var(--border); border-radius: 9px;
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      padding: 8px 12px; height: 100%; min-height: 0; overflow: hidden;
-    }
-    .preview-toolbar {
-      width: 100%; display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 6px; border-bottom: 1px solid var(--border); font-size: 0.77rem; color: var(--muted); flex-shrink: 0;
-    }
-    .canvas-stage {
-      flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 6px 0;
-    }
-    .canvas-wrapper {
-      position: relative; box-shadow: 0 10px 28px rgba(0,0,0,0.7); background: #fff; user-select: none;
-    }
-    #pdfCanvas { display: block; }
-    #stampOverlay {
-      position: absolute; border: 1.5px dashed #0284c7; border-left: 4px solid #0369a1;
-      background: rgba(255, 255, 255, 0.96);
-      cursor: move; display: flex; align-items: center; justify-content: space-between;
-      padding: 3px 6px; color: #0f172a; box-shadow: 0 3px 10px rgba(0,0,0,0.2);
-    }
-    #stampOverlay:hover { background: rgba(240, 249, 255, 0.98); }
-
-    .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; background: #0b1120; padding: 3px; border-radius: 6px; margin-bottom: 6px; }
-    .tab-btn { background: transparent; color: var(--muted); padding: 5px 4px; font-size: 0.71rem; border-radius: 4px; }
-    .tab-btn.active { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
-    .tab-pane { display: none; flex-direction: column; }
-    .tab-pane.active { display: flex; }
-
-    .log-card { flex: 1; min-height: 100px; display: flex; flex-direction: column; }
-    .log-box {
-      flex: 1; font-family: 'Consolas', monospace; font-size: 0.72rem; line-height: 1.38;
-      background: #070b14; color: #38bdf8; padding: 8px; border-radius: 6px;
-      border: 1px solid var(--border); overflow-y: auto; white-space: normal; word-break: break-word;
-    }
-    .log-entry { padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid rgba(45,59,82,0.6); }
-    .log-entry:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-    .hint { font-size: 0.7rem; color: var(--muted); margin-top: 4px; line-height: 1.3; }
-    #hiddenQr { display: none; }
+    footer { text-align: center; font-size: 0.78rem; color: var(--muted); padding: 12px 16px 28px; }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-      <path d="M9 12l2 2 4-4"/>
+  <!-- Logotipo Vetorial Clínico + Feixe de Ultrassom -->
+  <div class="brand-logo" aria-hidden="true">
+    <svg width="42" height="42" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <!-- Cruz Médica Institucional -->
+      <rect x="21" y="6" width="6" height="16" rx="1.5" fill="#38bdf8"/>
+      <rect x="16" y="11" width="16" height="6" rx="1.5" fill="#38bdf8"/>
+      <!-- Ondas Acústicas de Ultrassonografia -->
+      <path d="M13 28C16 32.5 32 32.5 35 28" stroke="#e2e8f0" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M9 34C14 40.5 34 40.5 39 34" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M17 23.5C19.5 26 28.5 26 31 23.5" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
     </svg>
-    Estação de Assinatura Digital Médica
-    <span class="badge">Dr. Rodrigo F. Nascimento • CRM-BA 20389</span>
-  </h1>
-  <div class="status-bar">
-    <div class="pill"><span class="dot" id="keyDot"></span><span id="keyStatus">Chave Privada: Bloqueada</span></div>
-    <div class="pill"><span class="dot" id="dirDot"></span><span id="dirStatus">Pasta Backup: Não vinculada</span></div>
   </div>
+  <h1>Dr. Rodrigo Ferreira do Nascimento</h1>
+  <div class="subtitle">Médico • Clínica Médica, Diagnóstico por Imagem e Ultrassonografia</div>
+  <div class="crm-pill">CREMEB / CRM-BA 20389 • Validação Oficial de Documentos</div>
 </header>
 
-<main>
-  <!-- COLUNA 1: DOCUMENTO E DADOS DO PACIENTE -->
-  <div class="col">
-    <div class="card">
-      <h2>1. Documento Sem Assinatura (PDF)</h2>
-      <div class="dropzone" id="dropzone" onclick="document.getElementById('pdfInput').click()">
-        <p><strong>Clique ou arraste o PDF aqui</strong></p>
-        <small>Laudos, Atestados, Relatórios ou Documentos Médicos</small>
-        <input type="file" id="pdfInput" accept="application/pdf" style="display:none" onchange="handlePdfUpload(event)" />
-      </div>
-      <div id="fileInfo" class="hint">Nenhum PDF carregado.</div>
-    </div>
+<div class="container">
 
-    <div class="card" style="flex:1; justify-content:space-between;">
-      <div>
-        <h2>2. Classificação & Sigilo Médico (LGPD)</h2>
-        <div class="row">
-          <div>
-            <label>Natureza do Documento</label>
-            <select id="docCategory">
-              <option value="Laudo de Ultrassonografia">Laudo de Ultrassonografia</option>
-              <option value="Atestado Médico">Atestado Médico</option>
-              <option value="Relatório Médico">Relatório Médico</option>
-              <option value="Solicitação / Receituário">Solicitação / Receituário</option>
-              <option value="Documento Profissional">Documento Profissional</option>
-            </select>
-          </div>
-          <div>
-            <label>Clínica / Local</label>
-            <select id="clinicSelect" onchange="applyClinicPreset()">
-              <option value="CEMIR">CEMIR (Irecê)</option>
-              <option value="CEMIR Lapao">CEMIR Lapão</option>
-              <option value="CEMIR America Dourada">CEMIR América Dourada</option>
-              <option value="CEMIR Canarana">CEMIR Canarana</option>
-              <option value="DILAB Barra do Mendes">DILAB Barra do Mendes</option>
-              <option value="Promed Saude">Promed Saúde</option>
-              <option value="Santana Cala">Serv. Médicos Santana Cala</option>
-              <option value="Consultorio Particular">Consultório / Particular</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="row">
-          <div>
-            <label>Data de Emissão</label>
-            <input type="date" id="examDate" />
-          </div>
-          <div>
-            <label>Ano Nasc. (QR Code)</label>
-            <input type="text" id="patientBirthYear" placeholder="Ex: 1988" maxlength="4" />
-          </div>
-        </div>
-
-        <label>Nome Completo (Apenas nome do arquivo local)</label>
-        <input type="text" id="patientFullName" placeholder="Ex: Maria Silva Souza" oninput="autoMaskPatient()" />
-
-        <div class="row">
-          <div>
-            <label>Descrição Curta (Arquivo)</label>
-            <input type="text" id="examType" placeholder="Ex: USG Abdome ou Atestado" />
-          </div>
-          <div>
-            <label>Iniciais (Vai no QR Code)</label>
-            <input type="text" id="maskedInitials" placeholder="Ex: M. S. S." />
-          </div>
-        </div>
-      </div>
-
-      <button class="btn-success" onclick="signAndSavePdf()">
-        ASSINAR DOCUMENTO E SALVAR BACKUP
-      </button>
+  <!-- 1. RESULTADO DA ASSINATURA CRIPTOGRÁFICA -->
+  <div class="card">
+    <h2>Autenticidade Criptográfica do Documento</h2>
+    <div id="qrResultBox" class="status-box status-neutral">
+      <div class="status-title">Aguardando Leitura via Câmera (QR Code)</div>
+      <p style="margin:0; font-size:0.9rem;">
+        Para verificar a autenticidade de um <strong>Laudo Médico, Atestado, Relatório Clínico ou Documento Profissional</strong> emitido pelo Dr. Rodrigo Ferreira do Nascimento, aponte a câmera do seu dispositivo diretamente para o QR Code impresso no documento.
+      </p>
     </div>
   </div>
 
-  <!-- COLUNA 2: PRÉVIA A4 INTEIRA -->
-  <div class="preview-area" id="previewArea">
-    <div class="preview-toolbar">
-      <span><strong>Prévia da Última Página</strong> (Arraste o bloco para posicionar assinatura e QR Code)</span>
-      <span id="pageCounterBadge">Páginas: —</span>
-    </div>
-    <div class="canvas-stage" id="canvasStage">
-      <div class="canvas-wrapper" id="canvasWrapper">
-        <canvas id="pdfCanvas"></canvas>
-        <div id="stampOverlay" style="display:none;">
-          <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding-right:6px; overflow:hidden; height:100%;">
-            <div id="overlaySigPreview" style="font-style:italic; font-weight:bold; font-size:12px; width:100%; display:flex; justify-content:center; align-items:center; flex:1;">[Assinatura + Carimbo]</div>
-            <div style="font-size:7.5px; color:#0369a1; font-weight:700; margin-top:1px;">Cód. Verificador: XXXX-XXXX</div>
-          </div>
-          <div style="width:66px; height:66px; background:#0f172a; color:#fff; display:flex; align-items:center; justify-content:center; font-size:8px; text-align:center; border-radius:2px; flex-shrink:0;">
-            QR CODE<br>MÉDICO
-          </div>
-        </div>
-      </div>
-    </div>
+  <!-- 2. DIRETRIZES DE CONFERÊNCIA FÍSICA & CHAVE PÚBLICA -->
+  <div class="card">
+    <h2>Diretrizes de Conferência Documental</h2>
+    <ul style="margin:0; padding-left:18px; font-size:0.87rem; color:var(--muted);">
+      <li style="margin-bottom:6px;">Confirme se a <strong>Natureza do Documento</strong> e o <strong>Código Verificador (ID)</strong> exibidos acima correspondem exatamente ao impresso no rodapé de todas as páginas do papel.</li>
+      <li style="margin-bottom:6px;">Confirme se as <strong>Iniciais e o Ano de Nascimento</strong> correspondem ao titular identificado no documento físico.</li>
+      <li>Em conformidade com o sigilo médico e a LGPD, este portal valida a assinatura criptográfica sem armazenar ou trafegar dados clínicos sensíveis.</li>
+    </ul>
+    <p style="font-size:0.76rem; color:var(--muted); margin:14px 0 4px;"><strong>Chave Pública Oficial (ECDSA P-256):</strong></p>
+    <div class="pub-key-box" id="pubKeyDisplay"></div>
   </div>
 
-  <!-- COLUNA 3: CONTROLES AVANÇADOS + AUDITORIA EXCLUSIVA DO MÉDICO -->
-  <div class="col">
-    <div class="card">
-      <div class="tabs">
-        <button class="tab-btn active" id="tabBtnSec" onclick="switchTab('sec')">Chaves & Backup</button>
-        <button class="tab-btn" id="tabBtnVis" onclick="switchTab('vis')">Carimbo & Posição</button>
-        <button class="tab-btn" id="tabBtnAud" onclick="switchTab('aud')">Auditoria (Médico)</button>
-      </div>
-
-      <!-- ABA 1: CHAVES E BACKUP -->
-      <div class="tab-pane active" id="paneSec">
-        <div class="row">
-          <button class="btn-secondary" onclick="unlockOrLoadKey()">Carregar Chave (.key)</button>
-          <button class="btn-secondary" onclick="selectBackupDirectory()">Vincular Pasta / USB</button>
-        </div>
-        <input type="file" id="keyFileInput" accept=".key,.json" style="display:none" onchange="handleKeyFile(event)" />
-        <div class="hint" id="backupPathHint">
-          Salva automaticamente em <b>/ORIGINAIS/</b>, <b>/ASSINADOS/</b> e <b>registro_auditoria.csv</b>.
-        </div>
-
-        <label style="margin-top:8px;">URL do Validador Público (GitHub Pages)</label>
-        <input type="text" id="validatorBaseUrl" value="https://drrodrigo20389.github.io/VALIDADOR-DE-ASSINATURA/" onchange="saveSettings()" />
-
-        <div style="margin-top:8px; display:flex; justify-content:flex-end;">
-          <button class="btn-secondary btn-sm" onclick="toggleKeyModal()">Ver Chave Pública / Gerar .key</button>
-        </div>
-      </div>
-
-      <!-- ABA 2: CARIMBO E POSIÇÃO -->
-      <div class="tab-pane" id="paneVis">
-        <label style="margin-top:0;">Assinatura + Carimbo (PNG Transparente)</label>
-        <input type="file" id="sigImgInput" accept="image/png,image/jpeg" onchange="handleSigImage(event)" />
-
-        <div class="row">
-          <div>
-            <label>Borda do Bloco</label>
-            <select id="borderStyle" onchange="saveSettings()">
-              <option value="accent-bar">Barra Lateral Azul</option>
-              <option value="none">Sem Borda (Limpo)</option>
-              <option value="rounded-clean">Contorno Suave</option>
-            </select>
-          </div>
-          <div>
-            <label>Selo ID nas Páginas</label>
-            <select id="pageStampPos" onchange="saveSettings()">
-              <option value="bottom-right">Rodapé Direito</option>
-              <option value="bottom-center">Rodapé Central</option>
-              <option value="top-right">Topo Direito</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="row-3">
-          <div>
-            <label>Posição X</label>
-            <input type="number" id="posX" value="145" onchange="syncOverlayFromInputs()" />
-          </div>
-          <div>
-            <label>Posição Y</label>
-            <input type="number" id="posY" value="48" onchange="syncOverlayFromInputs()" />
-          </div>
-          <div>
-            <label>Escala (%)</label>
-            <input type="number" id="stampScale" value="110" min="70" max="160" onchange="syncOverlayFromInputs()" />
-          </div>
-        </div>
-
-        <button class="btn-primary btn-sm" style="margin-top:8px; width:100%;" onclick="saveCurrentClinicPreset()">
-          Memorizar Posição para este Local
-        </button>
-      </div>
-
-      <!-- ABA 3: AUDITORIA FORENSE EXCLUSIVA DO MÉDICO -->
-      <div class="tab-pane" id="paneAud">
-        <div class="hint" style="margin-top:0; margin-bottom:6px;">
-          <strong>Uso Exclusivo do Médico:</strong> Compare um PDF suspeito contra o Hash SHA-256 original salvo no seu <code>registro_auditoria.csv</code>.
-        </div>
-        <label style="margin-top:0;">1. Cole o Hash SHA-256 Original (do CSV)</label>
-        <input type="text" id="auditExpectedHash" placeholder="Cole os 64 caracteres do Hash SHA-256..." />
-
-        <label>2. Selecione o PDF para Perícia Local</label>
-        <input type="file" id="forensicPdfInput" accept="application/pdf" onchange="runDoctorForensicAudit(event)" />
-        <div id="forensicAuditResult" class="hint" style="margin-top:6px; font-weight:600;"></div>
-      </div>
-    </div>
-
-    <div class="card log-card">
-      <h2>Registro & Status da Operação</h2>
-      <div class="log-box" id="logBox">
-        <div class="log-entry">Estação Médica pronta. Suporta Laudos, Atestados, Relatórios e Documentos.</div>
-      </div>
-    </div>
-  </div>
-</main>
-
-<!-- MODAL GERADOR / VISUALIZADOR DE CHAVES -->
-<div id="keyModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:99; align-items:center; justify-content:center; padding:16px;">
-  <div class="card" style="max-width:520px; width:100%; background:#162032;">
-    <h2>Chaves Criptográficas ECDSA P-256</h2>
-    <p class="hint">Carregue seu arquivo <b>.key</b> para visualizar sua Chave Pública abaixo, ou defina uma senha forte para gerar um novo par.</p>
-    <label>Senha para Gerar Novo Par de Chaves (.key)</label>
-    <input type="password" id="newKeyPassword" placeholder="Senha mestre (mínimo 6 caracteres)" />
-    <div style="margin-top:10px; display:flex; gap:8px;">
-      <button class="btn-primary" onclick="generateAndDownloadKeyPair()">Gerar e Baixar .key</button>
-      <button class="btn-secondary" onclick="document.getElementById('keyModal').style.display='none'">Fechar</button>
-    </div>
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; margin-bottom:4px;">
-      <label style="margin:0;">Sua Chave Pública Oficial</label>
-      <button class="btn-primary btn-sm" onclick="copyPublicKey()">Copiar Chave Pública</button>
-    </div>
-    <textarea id="publicKeyOutput" rows="4" style="width:100%; background:#0b1120; color:#10b981; border:1px solid #2d3b52; border-radius:6px; padding:8px; font-family:monospace; font-size:0.76rem;" readonly placeholder="Carregue seu arquivo .key ou gere um novo par..."></textarea>
-  </div>
 </div>
 
-<div id="hiddenQr"></div>
+<footer>
+  Portal Oficial de Autenticidade Documental • Dr. Rodrigo Ferreira do Nascimento (CRM-BA 20389)<br>
+  Verificação Criptográfica Local (Air-Gapped • Zero Dados Transmitidos em Rede)
+</footer>
 
 <script>
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  // CHAVE PÚBLICA OFICIAL DO DR. RODRIGO FERREIRA DO NASCIMENTO (CRM-BA 20389)
+  const PUBLIC_KEY_JWK = {"crv":"P-256","ext":true,"key_ops":["verify"],"kty":"EC","x":"Z2beIA9J_3jYEV5KBqPNsYa40CmX5k6g4ESxJIn-OXQ","y":"0B5UjUpy630ZEKfQcB0MSoTZbGe_W8V-ftGtpethPw0"};
 
-  let privateCryptoKey = null;
-  let originalPdfBytes = null;
-  let loadedPdfDoc = null;
-  let extractedText = '';
-  let pdfTotalPages = 1;
-  let pdfPageWidthPt = 595.28;
-  let pdfPageHeightPt = 841.89;
-  let canvasScale = 1;
-  let dirHandle = null;
-  let signatureImageDataUrl = localStorage.getItem('sigImageDataUrl') || null;
-
-  const DEFAULT_PRESETS = {
-    "CEMIR": { x: 145, y: 48, scale: 110 },
-    "CEMIR Lapao": { x: 145, y: 48, scale: 110 },
-    "CEMIR America Dourada": { x: 145, y: 48, scale: 110 },
-    "CEMIR Canarana": { x: 145, y: 48, scale: 110 },
-    "DILAB Barra do Mendes": { x: 145, y: 55, scale: 110 },
-    "Promed Saude": { x: 145, y: 52, scale: 110 },
-    "Santana Cala": { x: 145, y: 48, scale: 110 },
-    "Consultorio Particular": { x: 145, y: 65, scale: 110 }
+  const DOC_CODE_LABELS = {
+    "L": "Laudo de Ultrassonografia",
+    "A": "Atestado Médico",
+    "R": "Relatório Médico",
+    "S": "Solicitação / Receituário",
+    "D": "Documento Profissional"
   };
 
-  function switchTab(tab) {
-    ['sec', 'vis', 'aud'].forEach(t => {
-      document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
-      document.getElementById('pane' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
-    });
-  }
-
-  function log(msg) {
-    const box = document.getElementById('logBox');
-    const time = new Date().toLocaleTimeString('pt-BR');
-    const div = document.createElement('div');
-    div.className = 'log-entry';
-    div.innerHTML = `<strong>[${time}]</strong> ${msg}`;
-    box.prepend(div);
-  }
-
   window.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('examDate').value = new Date().toISOString().split('T')[0];
-    const savedUrl = localStorage.getItem('validatorBaseUrl');
-    if (savedUrl && !savedUrl.startsWith('file:')) {
-      document.getElementById('validatorBaseUrl').value = savedUrl;
+    document.getElementById('pubKeyDisplay').textContent = JSON.stringify(PUBLIC_KEY_JWK);
+    if (window.location.hash && window.location.hash.length > 5) {
+      validateHashString(window.location.hash.substring(1));
     }
-    const savedStampPos = localStorage.getItem('pageStampPos');
-    if (savedStampPos) document.getElementById('pageStampPos').value = savedStampPos;
-    const savedBorder = localStorage.getItem('borderStyle');
-    if (savedBorder) document.getElementById('borderStyle').value = savedBorder;
-    if (signatureImageDataUrl) renderOverlaySigPreview();
-
-    applyClinicPreset();
-    setupDragAndDrop();
-    setupStampDrag();
   });
 
-  window.addEventListener('resize', () => {
-    if (loadedPdfDoc) renderLastPageFitToScreen();
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash && window.location.hash.length > 5) {
+      validateHashString(window.location.hash.substring(1));
+    }
   });
 
-  function renderOverlaySigPreview() {
-    document.getElementById('overlaySigPreview').innerHTML =
-      `<img src="${signatureImageDataUrl}" style="max-height:100%; max-width:100%; width:auto; object-fit:contain; display:block;">`;
-  }
-
-  function saveSettings() {
-    localStorage.setItem('validatorBaseUrl', document.getElementById('validatorBaseUrl').value.trim());
-    localStorage.setItem('pageStampPos', document.getElementById('pageStampPos').value);
-    localStorage.setItem('borderStyle', document.getElementById('borderStyle').value);
-  }
-
-  function toggleKeyModal() {
-    const m = document.getElementById('keyModal');
-    m.style.display = m.style.display === 'flex' ? 'none' : 'flex';
-  }
-
-  function copyPublicKey() {
-    const ta = document.getElementById('publicKeyOutput');
-    if (!ta.value) { alert('Carregue seu arquivo .key ou gere uma chave primeiro.'); return; }
-    ta.select();
-    navigator.clipboard.writeText(ta.value);
-    log('Chave Pública copiada!');
-  }
-
-  async function deriveAesKey(password, salt) {
-    const enc = new TextEncoder();
-    const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' },
-      keyMaterial,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt']
-    );
-  }
-
-  async function generateAndDownloadKeyPair() {
-    const password = document.getElementById('newKeyPassword').value;
-    if (!password || password.length < 6) {
-      alert('Defina uma senha com pelo menos 6 caracteres.');
-      return;
-    }
-    const keyPair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
-    const pubJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey);
-    const privJwk = await crypto.subtle.exportKey('jwk', keyPair.privateKey);
-
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const aesKey = await deriveAesKey(password, salt);
-    const encryptedPriv = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv },
-      aesKey,
-      new TextEncoder().encode(JSON.stringify(privJwk))
-    );
-
-    const keyBundle = {
-      owner: "Dr. Rodrigo Ferreira do Nascimento - CRM-BA 20389",
-      alg: "ECDSA-P256",
-      createdAt: new Date().toISOString(),
-      salt: btoa(String.fromCharCode(...salt)),
-      iv: btoa(String.fromCharCode(...iv)),
-      encryptedPrivateKey: btoa(String.fromCharCode(...new Uint8Array(encryptedPriv))),
-      publicKeyJwk: pubJwk
-    };
-
-    document.getElementById('publicKeyOutput').value = JSON.stringify(pubJwk);
-    privateCryptoKey = keyPair.privateKey;
-    updateKeyStatus(true);
-
-    const blob = new Blob([JSON.stringify(keyBundle, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'DrRodrigo_ChavePrivada_CRM20389.key';
-    a.click();
-    log('Novo par de chaves gerado! Salve o .key no pen drive.');
-  }
-
-  function unlockOrLoadKey() {
-    document.getElementById('keyFileInput').click();
-  }
-
-  async function handleKeyFile(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    try {
-      const content = JSON.parse(await file.text());
-      const password = prompt('Digite a senha mestre da sua Chave Privada:');
-      if (!password) return;
-
-      const salt = Uint8Array.from(atob(content.salt), c => c.charCodeAt(0));
-      const iv = Uint8Array.from(atob(content.iv), c => c.charCodeAt(0));
-      const encBytes = Uint8Array.from(atob(content.encryptedPrivateKey), c => c.charCodeAt(0));
-
-      const aesKey = await deriveAesKey(password, salt);
-      const decBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, encBytes);
-      const privJwk = JSON.parse(new TextDecoder().decode(decBuf));
-
-      privateCryptoKey = await crypto.subtle.importKey('jwk', privJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-      document.getElementById('publicKeyOutput').value = JSON.stringify(content.publicKeyJwk);
-      updateKeyStatus(true);
-      log('Chave Privada ativa e pronta para assinar documentos.');
-    } catch (e) {
-      alert('Senha incorreta ou arquivo .key inválido.');
-      log('Falha ao desbloquear chave privada.');
-    }
-  }
-
-  function updateKeyStatus(unlocked) {
-    document.getElementById('keyDot').className = unlocked ? 'dot ok' : 'dot';
-    document.getElementById('keyStatus').textContent = unlocked ? 'Chave Privada: Ativa' : 'Chave Privada: Bloqueada';
-  }
-
-  async function selectBackupDirectory() {
-    if (!window.showDirectoryPicker) {
-      alert('Seu navegador não suporta gravação direta em pasta. Use Chrome, Edge ou Brave no PC.');
-      return;
-    }
-    try {
-      dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-      document.getElementById('dirDot').className = 'dot ok';
-      document.getElementById('dirStatus').textContent = `Pasta: ${dirHandle.name}`;
-      document.getElementById('backupPathHint').innerHTML = `Gravação ativa em <b>${dirHandle.name}/ORIGINAIS</b>, <b>/ASSINADOS</b> e CSV.`;
-      log(`Pasta vinculada: ${dirHandle.name}`);
-    } catch (e) {
-      log('Seleção de pasta cancelada.');
-    }
-  }
-
-  function setupDragAndDrop() {
-    const dz = document.getElementById('dropzone');
-    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
-    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
-    dz.addEventListener('drop', e => {
-      e.preventDefault(); dz.classList.remove('drag');
-      if (e.dataTransfer.files[0]) processPdfFile(e.dataTransfer.files[0]);
-    });
-  }
-
-  function handlePdfUpload(e) {
-    if (e.target.files[0]) processPdfFile(e.target.files[0]);
-  }
-
-  async function processPdfFile(file) {
-    const arrayBuffer = await file.arrayBuffer();
-    originalPdfBytes = new Uint8Array(arrayBuffer);
-
-    const loadingTask = pdfjsLib.getDocument({ data: originalPdfBytes.slice() });
-    loadedPdfDoc = await loadingTask.promise;
-    pdfTotalPages = loadedPdfDoc.numPages;
-
-    let fullText = '';
-    for (let i = 1; i <= pdfTotalPages; i++) {
-      const page = await loadedPdfDoc.getPage(i);
-      const content = await page.getTextContent();
-      fullText += content.items.map(item => item.str).join(' ') + '\n';
-    }
-    extractedText = fullText.replace(/\s+/g, ' ').trim();
-    autoFillFromText(extractedText);
-
-    await renderLastPageFitToScreen();
-
-    document.getElementById('pageCounterBadge').textContent = `Páginas: ${pdfTotalPages} (Exibindo Pág. ${pdfTotalPages})`;
-    document.getElementById('fileInfo').textContent = `Arquivo: ${file.name} (${pdfTotalPages} pág.)`;
-    document.getElementById('stampOverlay').style.display = 'flex';
-    syncOverlayFromInputs();
-    log(`Documento carregado (${pdfTotalPages} pág.).`);
-  }
-
-  async function renderLastPageFitToScreen() {
-    if (!loadedPdfDoc) return;
-    const lastPage = await loadedPdfDoc.getPage(pdfTotalPages);
-    const unscaledViewport = lastPage.getViewport({ scale: 1 });
-    pdfPageWidthPt = unscaledViewport.width;
-    pdfPageHeightPt = unscaledViewport.height;
-
-    const stage = document.getElementById('canvasStage');
-    const availH = Math.max(380, stage.clientHeight - 12);
-    const availW = Math.max(280, stage.clientWidth - 16);
-
-    canvasScale = Math.min(availH / pdfPageHeightPt, availW / pdfPageWidthPt);
-    const viewport = lastPage.getViewport({ scale: canvasScale });
-
-    const canvas = document.getElementById('pdfCanvas');
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    await lastPage.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-    syncOverlayFromInputs();
-  }
-
-  function autoFillFromText(text) {
-    // Detecta automaticamente se é Atestado, Relatório ou Laudo
-    if (/ATESTADO\s+M[ÉE]DICO/i.test(text)) {
-      document.getElementById('docCategory').value = 'Atestado Médico';
-      if (!document.getElementById('examType').value) document.getElementById('examType').value = 'Atestado Médico';
-    } else if (/RELAT[ÓO]RIO\s+M[ÉE]DICO/i.test(text)) {
-      document.getElementById('docCategory').value = 'Relatório Médico';
-      if (!document.getElementById('examType').value) document.getElementById('examType').value = 'Relatório Médico';
-    } else if (/ULTRASSONOGRAFIA|USG/i.test(text)) {
-      document.getElementById('docCategory').value = 'Laudo de Ultrassonografia';
-    }
-
-    const pacMatch = text.match(/(?:Paciente|Atesto\s+para\s+os\s+devidos\s+fins\s+que(?:\s+o\(a\)\s+Sr\.\(a\))?)\s*:?\s*([A-ZÀ-Úa-zà-ú\s]{4,48}?)(?=\s+(?:Idade|Data|Sexo|Convênio|Médico|Solicitante|DN|Nascimento|portador|CPF|RG|compareceu|esteve))/i);
-    if (pacMatch && pacMatch[1]) {
-      document.getElementById('patientFullName').value = pacMatch[1].trim();
-      autoMaskPatient();
-    }
-    const dateMatch = text.match(/(?:Data(?:\s+do\s+exame)?|Irec[êe],)\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i);
-    if (dateMatch) {
-      document.getElementById('examDate').value = `${dateMatch[3]}-${dateMatch[2]}-${dateMatch[1]}`;
-    }
-    const exMatch = text.match(/(ULTRASSONOGRAFIA\s+[A-ZÀ-Ú0-9\s\-]{4,45}?)(?=\s+(?:Técnica|Relatório|Descrição|Fígado|Útero|Tireoide|Rins|Bexiga|Data|Médico))/i);
-    if (exMatch && exMatch[1]) {
-      document.getElementById('examType').value = exMatch[1].trim();
-    }
-  }
-
-  function autoMaskPatient() {
-    const full = document.getElementById('patientFullName').value.trim();
-    if (!full) { document.getElementById('maskedInitials').value = ''; return; }
-    const ignore = ['de', 'da', 'do', 'dos', 'das', 'e'];
-    const initials = full.split(/\s+/)
-      .filter(w => !ignore.includes(w.toLowerCase()))
-      .map(w => w[0].toUpperCase() + '.')
-      .join(' ');
-    document.getElementById('maskedInitials').value = initials;
-  }
-
-  function getPresets() {
-    const stored = localStorage.getItem('clinicPresets');
-    return stored ? { ...DEFAULT_PRESETS, ...JSON.parse(stored) } : DEFAULT_PRESETS;
-  }
-
-  function applyClinicPreset() {
-    const clinic = document.getElementById('clinicSelect').value;
-    const preset = getPresets()[clinic] || DEFAULT_PRESETS["CEMIR"];
-    document.getElementById('posX').value = preset.x;
-    document.getElementById('posY').value = preset.y;
-    document.getElementById('stampScale').value = preset.scale;
-    syncOverlayFromInputs();
-  }
-
-  function saveCurrentClinicPreset() {
-    const clinic = document.getElementById('clinicSelect').value;
-    const presets = getPresets();
-    presets[clinic] = {
-      x: parseFloat(document.getElementById('posX').value),
-      y: parseFloat(document.getElementById('posY').value),
-      scale: parseFloat(document.getElementById('stampScale').value)
-    };
-    localStorage.setItem('clinicPresets', JSON.stringify(presets));
-    log(`Posição memorizada para: ${clinic}`);
-  }
-
-  function handleSigImage(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      signatureImageDataUrl = reader.result;
-      localStorage.setItem('sigImageDataUrl', signatureImageDataUrl);
-      renderOverlaySigPreview();
-      log('Assinatura + carimbo salvos localmente.');
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function syncOverlayFromInputs() {
-    const overlay = document.getElementById('stampOverlay');
-    if (overlay.style.display === 'none') return;
-    const xPt = parseFloat(document.getElementById('posX').value) || 0;
-    const yPt = parseFloat(document.getElementById('posY').value) || 0;
-    const scale = (parseFloat(document.getElementById('stampScale').value) || 110) / 100;
-
-    const boxW = 310 * scale * canvasScale;
-    const boxH = 96 * scale * canvasScale;
-    const leftPx = xPt * canvasScale;
-    const topPx = (pdfPageHeightPt - yPt) * canvasScale - boxH;
-
-    overlay.style.width = `${boxW}px`;
-    overlay.style.height = `${boxH}px`;
-    overlay.style.left = `${Math.max(0, leftPx)}px`;
-    overlay.style.top = `${Math.max(0, topPx)}px`;
-  }
-
-  function setupStampDrag() {
-    const overlay = document.getElementById('stampOverlay');
-    let dragging = false, startX, startY, origLeft, origTop;
-
-    overlay.addEventListener('mousedown', e => {
-      dragging = true;
-      startX = e.clientX; startY = e.clientY;
-      origLeft = overlay.offsetLeft; origTop = overlay.offsetTop;
-    });
-    window.addEventListener('mousemove', e => {
-      if (!dragging) return;
-      const canvas = document.getElementById('pdfCanvas');
-      let newLeft = Math.max(0, Math.min(canvas.width - overlay.offsetWidth, origLeft + (e.clientX - startX)));
-      let newTop = Math.max(0, Math.min(canvas.height - overlay.offsetHeight, origTop + (e.clientY - startY)));
-      overlay.style.left = newLeft + 'px';
-      overlay.style.top = newTop + 'px';
-
-      const xPt = Math.round(newLeft / canvasScale);
-      const yPt = Math.round(pdfPageHeightPt - ((newTop + overlay.offsetHeight) / canvasScale));
-      document.getElementById('posX').value = xPt;
-      document.getElementById('posY').value = yPt;
-    });
-    window.addEventListener('mouseup', () => { dragging = false; });
-  }
-
-  function sanitizeFilenamePart(str) {
-    return (str || 'SemInfo')
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-zA-Z0-9\s\-]/g, '')
-      .trim()
-      .replace(/\s+/g, '_');
-  }
-
-  async function sha256Buffer(text) {
-    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  function base64UrlToArrayBuffer(b64url) {
+    const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+    const binary = atob(b64 + pad);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes.buffer;
   }
 
   function arrayBufferToHex(buf) {
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
-  function arrayBufferToBase64Url(buffer) {
-    let binary = '';
-    const bytes = new Uint8Array(buffer);
-    for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
+  async function validateHashString(hashStr) {
+    const box = document.getElementById('qrResultBox');
 
-  async function generateQrDataUrl(url) {
-    const container = document.getElementById('hiddenQr');
-    container.innerHTML = '';
-    new QRCode(container, {
-      text: url,
-      width: 360,
-      height: 360,
-      colorDark: '#000000',
-      colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.M
-    });
-    await new Promise(r => setTimeout(r, 60));
-    const canvas = container.querySelector('canvas');
-    return canvas.toDataURL('image/png');
-  }
+    try {
+      const parts = hashStr.split('~');
+      let maskedIdentity, examDate, totalPages, docCode, docHashHex, sigB64Url;
 
-  // Mapeia código curto de 1 letra para o tipo de documento (mantém o QR Code leve e rápido de ler)
-  const DOC_CODE_MAP = {
-    "Laudo de Ultrassonografia": "L",
-    "Atestado Médico": "A",
-    "Relatório Médico": "R",
-    "Solicitação / Receituário": "S",
-    "Documento Profissional": "D"
-  };
-
-  async function signAndSavePdf() {
-    if (!privateCryptoKey) { alert('Desbloqueie sua Chave Privada (.key) na aba "Chaves & Backup" primeiro.'); return; }
-    if (!originalPdfBytes) { alert('Carregue um PDF sem assinatura primeiro.'); return; }
-
-    const docCategory = document.getElementById('docCategory').value;
-    const docCode = DOC_CODE_MAP[docCategory] || "D";
-    const fullName = document.getElementById('patientFullName').value.trim();
-    const examType = document.getElementById('examType').value.trim() || docCategory;
-    const clinic = document.getElementById('clinicSelect').value;
-    const examDate = document.getElementById('examDate').value;
-    const initials = document.getElementById('maskedInitials').value.trim();
-    const birthYear = document.getElementById('patientBirthYear').value.trim();
-
-    if (!fullName || !examDate) {
-      alert('Preencha Nome Completo do Paciente e Data de Emissão para gerar o arquivo.');
-      return;
-    }
-
-    const hashBuf = await sha256Buffer(extractedText);
-    const docHashHex = arrayBufferToHex(hashBuf);
-    const docHashCompact = arrayBufferToBase64Url(hashBuf);
-    const shortId = `${docHashHex.slice(0, 4)}-${docHashHex.slice(4, 8)}`.toUpperCase();
-
-    const maskedIdentity = birthYear ? `${initials} (${birthYear})` : initials;
-    // Assina: Identidade|Data|Paginas|CategoriaDoc|HashSHA256
-    const payloadToSign = `${maskedIdentity}|${examDate}|${pdfTotalPages}|${docCode}|${docHashHex}`;
-    const sigBuffer = await crypto.subtle.sign(
-      { name: 'ECDSA', hash: { name: 'SHA-256' } },
-      privateCryptoKey,
-      new TextEncoder().encode(payloadToSign)
-    );
-    const sigB64Url = arrayBufferToBase64Url(sigBuffer);
-
-    const baseUrl = document.getElementById('validatorBaseUrl').value.trim();
-    const compactIdentity = maskedIdentity.replace(/\s+/g, '');
-    const validationUrl = `${baseUrl}#${encodeURIComponent(compactIdentity)}~${examDate}~${pdfTotalPages}~${docCode}~${docHashCompact}~${sigB64Url}`;
-    const qrDataUrl = await generateQrDataUrl(validationUrl);
-
-    const { PDFDocument, rgb, StandardFonts } = PDFLib;
-    const pdfDoc = await PDFDocument.load(originalPdfBytes);
-    const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
-    const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-    const qrImage = await pdfDoc.embedPng(qrDataUrl);
-
-    let sigImage = null;
-    if (signatureImageDataUrl) {
-      if (signatureImageDataUrl.startsWith('data:image/png')) {
-        sigImage = await pdfDoc.embedPng(signatureImageDataUrl);
+      if (parts.length >= 6) {
+        // Novo protocolo multidocumento (6 campos)
+        const rawId = decodeURIComponent(parts[0]);
+        maskedIdentity = rawId.replace(/\(/, ' (');
+        examDate = parts[1];
+        totalPages = parts[2];
+        docCode = parts[3];
+        docHashHex = arrayBufferToHex(base64UrlToArrayBuffer(parts[4]));
+        sigB64Url = parts[5];
+      } else if (parts.length === 5) {
+        // Retrocompatibilidade com os primeiros laudos emitidos (5 campos)
+        const rawId = decodeURIComponent(parts[0]);
+        maskedIdentity = rawId.replace(/\(/, ' (');
+        examDate = parts[1];
+        totalPages = parts[2];
+        docCode = "L";
+        docHashHex = arrayBufferToHex(base64UrlToArrayBuffer(parts[3]));
+        sigB64Url = parts[4];
       } else {
-        sigImage = await pdfDoc.embedJpg(signatureImageDataUrl);
-      }
-    }
-
-    const stampPos = document.getElementById('pageStampPos').value;
-    const pages = pdfDoc.getPages();
-    pages.forEach((pg, idx) => {
-      const { width, height } = pg.getSize();
-      const stampText = `ID: ${shortId}  •  ${docCategory}  •  Pág. ${idx + 1}/${pages.length}  •  Dr. Rodrigo F. Nascimento (CRM-BA 20389)`;
-      const textWidth = fontRegular.widthOfTextAtSize(stampText, 6.6);
-
-      let tx = width - textWidth - 24;
-      let ty = 12;
-
-      if (stampPos === 'bottom-center') {
-        tx = (width - textWidth) / 2;
-        ty = 12;
-      } else if (stampPos === 'top-right') {
-        tx = width - textWidth - 24;
-        ty = height - 16;
+        throw new Error('Código de validação inválido ou incompleto.');
       }
 
-      pg.drawText(stampText, {
-        x: Math.max(18, tx),
-        y: ty,
-        size: 6.6,
-        font: fontRegular,
-        color: rgb(0.42, 0.46, 0.52)
-      });
-    });
+      const publicKey = await crypto.subtle.importKey(
+        'jwk',
+        PUBLIC_KEY_JWK,
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        false,
+        ['verify']
+      );
 
-    const lastPage = pages[pages.length - 1];
-    const xPt = parseFloat(document.getElementById('posX').value) || 145;
-    const yPt = parseFloat(document.getElementById('posY').value) || 48;
-    const scale = (parseFloat(document.getElementById('stampScale').value) || 110) / 100;
-    const borderStyle = document.getElementById('borderStyle').value;
+      const sigBuffer = base64UrlToArrayBuffer(sigB64Url);
+      const spacedInitials = maskedIdentity.replace(/\.(?=[A-ZÀ-Ú])/g, '. ');
 
-    const qrSize = 78 * scale;
-    const boxW = 310 * scale;
-    const boxH = 96 * scale;
+      const candidates = parts.length >= 6
+        ? [
+            `${maskedIdentity}|${examDate}|${totalPages}|${docCode}|${docHashHex}`,
+            `${spacedInitials}|${examDate}|${totalPages}|${docCode}|${docHashHex}`
+          ]
+        : [
+            `${maskedIdentity}|${examDate}|${totalPages}|${docHashHex}`,
+            `${spacedInitials}|${examDate}|${totalPages}|${docHashHex}`
+          ];
 
-    const rectOpts = {
-      x: xPt,
-      y: yPt,
-      width: boxW,
-      height: boxH,
-      color: rgb(1, 1, 1)
-    };
-    if (borderStyle === 'rounded-clean') {
-      rectOpts.borderColor = rgb(0.78, 0.82, 0.88);
-      rectOpts.borderWidth = 0.7;
-    }
-    lastPage.drawRectangle(rectOpts);
-
-    if (borderStyle === 'accent-bar') {
-      lastPage.drawRectangle({
-        x: xPt,
-        y: yPt + (4 * scale),
-        width: 2.5 * scale,
-        height: boxH - (8 * scale),
-        color: rgb(0.02, 0.42, 0.65)
-      });
-    }
-
-    lastPage.drawImage(qrImage, {
-      x: xPt + boxW - qrSize - (8 * scale),
-      y: yPt + (boxH - qrSize) / 2,
-      width: qrSize,
-      height: qrSize
-    });
-
-    const leftAreaW = boxW - qrSize - (18 * scale);
-    if (sigImage) {
-      const dims = sigImage.scaleToFit(leftAreaW - (4 * scale), boxH - (16 * scale));
-      lastPage.drawImage(sigImage, {
-        x: xPt + (8 * scale) + (leftAreaW - dims.width) / 2,
-        y: yPt + (13 * scale) + ((boxH - (16 * scale) - dims.height) / 2),
-        width: dims.width,
-        height: dims.height
-      });
-    } else {
-      lastPage.drawText('Dr. Rodrigo F. Nascimento • Médico • CRM-BA 20389', {
-        x: xPt + 10 * scale,
-        y: yPt + 44 * scale,
-        size: 8.2 * scale,
-        font: fontBold,
-        color: rgb(0.1, 0.15, 0.2)
-      });
-    }
-
-    lastPage.drawText(`Cód. Verificador: ${shortId}  •  Valide pelo QR Code`, {
-      x: xPt + 10 * scale,
-      y: yPt + 4.5 * scale,
-      size: 6.3 * scale,
-      font: fontBold,
-      color: rgb(0.02, 0.42, 0.65)
-    });
-
-    const signedPdfBytes = await pdfDoc.save();
-
-    const safeName = sanitizeFilenamePart(fullName);
-    const safeClinic = sanitizeFilenamePart(clinic);
-    const safeExam = sanitizeFilenamePart(examType);
-    const baseFilename = `${examDate}_${safeName}_${safeClinic}_${safeExam}`;
-    const originalOutName = `${baseFilename}_ORIGINAL.pdf`;
-    const signedOutName = `${baseFilename}_ASSINADO.pdf`;
-
-    if (dirHandle) {
-      try {
-        const origDir = await dirHandle.getDirectoryHandle('ORIGINAIS', { create: true });
-        const origFileHandle = await origDir.getFileHandle(originalOutName, { create: true });
-        const origWritable = await origFileHandle.createWritable();
-        await origWritable.write(originalPdfBytes);
-        await origWritable.close();
-
-        const signDir = await dirHandle.getDirectoryHandle('ASSINADOS', { create: true });
-        const signFileHandle = await signDir.getFileHandle(signedOutName, { create: true });
-        const signWritable = await signFileHandle.createWritable();
-        await signWritable.write(signedPdfBytes);
-        await signWritable.close();
-
-        const csvHandle = await dirHandle.getFileHandle('registro_auditoria.csv', { create: true });
-        const existingFile = await csvHandle.getFile();
-        let existingText = await existingFile.text();
-        if (!existingText) {
-          existingText = 'Timestamp;DataEmissao;TipoDocumento;Clinica;PacienteCompleto;IniciaisQR;Descricao;Paginas;ID_Curto;Hash_SHA256;Assinatura_ECDSA\n';
-        }
-        const csvLine = `"${new Date().toISOString()}";"${examDate}";"${docCategory}";"${clinic}";"${fullName}";"${maskedIdentity}";"${examType}";"${pdfTotalPages}";"${shortId}";"${docHashHex}";"${sigB64Url}"\n`;
-        const csvWritable = await csvHandle.createWritable();
-        await csvWritable.write(existingText + csvLine);
-        await csvWritable.close();
-
-        log(`SUCESSO! Gravado: ${signedOutName} + Original + CSV.`);
-      } catch (err) {
-        console.error(err);
-        alert('Erro ao gravar na pasta vinculada. O navegador fará o download normal.');
-        triggerBrowserDownload(signedPdfBytes, signedOutName);
+      let isValid = false;
+      for (const candidate of candidates) {
+        isValid = await crypto.subtle.verify(
+          { name: 'ECDSA', hash: { name: 'SHA-256' } },
+          publicKey,
+          sigBuffer,
+          new TextEncoder().encode(candidate)
+        );
+        if (isValid) break;
       }
-    } else {
-      triggerBrowserDownload(signedPdfBytes, signedOutName);
-      log(`Documento assinado baixado: ${signedOutName}`);
+
+      if (!isValid) {
+        box.className = 'status-box status-invalid';
+        box.innerHTML = `
+          <div class="status-title">ASSINATURA INVÁLIDA — DOCUMENTO NÃO AUTÊNTICO</div>
+          <p style="margin:0; font-size:0.9rem;">A assinatura criptográfica deste QR Code não corresponde à chave oficial do Dr. Rodrigo Ferreira do Nascimento. Este documento foi adulterado ou falsificado.</p>
+        `;
+        return;
+      }
+
+      const shortId = `${docHashHex.slice(0, 4)}-${docHashHex.slice(4, 8)}`.toUpperCase();
+      const formattedDate = examDate.split('-').reverse().join('/');
+      const docLabel = DOC_CODE_LABELS[docCode] || "Documento Médico";
+
+      box.className = 'status-box status-valid';
+      box.innerHTML = `
+        <div class="status-title">DOCUMENTO AUTÊNTICO — ASSINATURA VÁLIDA</div>
+        <p style="margin:0; font-size:0.9rem;">Assinado digitalmente por <strong>Dr. Rodrigo Ferreira do Nascimento (CRM-BA 20389)</strong>.</p>
+        <div class="meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">Natureza do Documento</span>
+            <span class="meta-value" style="color:#0369a1;">${escapeHtml(docLabel)}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Código Verificador (ID)</span>
+            <span class="meta-value" style="font-family:monospace;">${shortId}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Titular (Mascarado • LGPD)</span>
+            <span class="meta-value">${escapeHtml(spacedInitials)}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Data de Emissão • Páginas</span>
+            <span class="meta-value">${escapeHtml(formattedDate)} (${escapeHtml(totalPages)} pág.)</span>
+          </div>
+        </div>
+      `;
+    } catch (err) {
+      box.className = 'status-box status-invalid';
+      box.innerHTML = `
+        <div class="status-title">CÓDIGO DE VERIFICAÇÃO INVÁLIDO</div>
+        <p style="margin:0; font-size:0.9rem;">Não foi possível validar o QR Code lido. Utilize exclusivamente a câmera do dispositivo sobre o QR Code oficial impresso no documento.</p>
+      `;
     }
   }
 
-  // --- AUDITORIA FORENSE EXCLUSIVA DO MÉDICO ---
-  async function runDoctorForensicAudit(event) {
-    const file = event.target.files[0];
-    const expectedHash = document.getElementById('auditExpectedHash').value.trim().toLowerCase();
-    const resEl = document.getElementById('forensicAuditResult');
-
-    if (!expectedHash || expectedHash.length !== 64) {
-      resEl.style.color = '#f59e0b';
-      resEl.textContent = 'Cole primeiro os 64 caracteres do Hash SHA-256 original (da planilha CSV).';
-      return;
-    }
-    if (!file) return;
-
-    const arrayBuffer = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
-    let fullText = '';
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const content = await page.getTextContent();
-      const pageText = content.items
-        .map(item => item.str)
-        .join(' ')
-        .replace(/ID:\s*[A-F0-9]{4}-[A-F0-9]{4}\s*•\s*[^•]+\s*•\s*Pág\.\s*\d+\/\d+\s*•\s*Dr\. Rodrigo F\. Nascimento \(CRM-BA 20389\)/g, '');
-      fullText += pageText + '\n';
-    }
-    const normalized = fullText.replace(/\s+/g, ' ').trim();
-    const hashHex = arrayBufferToHex(await sha256Buffer(normalized));
-
-    if (hashHex === expectedHash) {
-      resEl.style.color = '#10b981';
-      resEl.textContent = 'ÍNTEGRO: O texto deste PDF é 100% idêntico ao documento original emitido.';
-    } else {
-      resEl.style.color = '#ef4444';
-      resEl.textContent = 'ADULTERADO: O texto deste PDF foi modificado em relação ao registro original!';
-    }
-  }
-
-  function triggerBrowserDownload(bytes, filename) {
-    const blob = new Blob([bytes], { type: 'application/pdf' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
 </script>
 </body>
